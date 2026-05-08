@@ -1,6 +1,7 @@
 use std::{
     sync::mpsc::{self, Receiver, SyncSender},
-    thread,
+    thread::{self, sleep},
+    time::Duration,
 };
 
 enum ActorMessage {
@@ -45,11 +46,28 @@ fn main() {
         actor.run();
     });
 
-    tx.send(ActorMessage::Add).unwrap();
-    tx.send(ActorMessage::Add).unwrap();
-    tx.send(ActorMessage::Add).unwrap();
-    tx.send(ActorMessage::Add).unwrap();
-    tx.send(ActorMessage::Minus).unwrap();
+    let tx_a = tx.clone();
+    let tx_b = tx.clone();
+
+    let h1 = thread::spawn(move || {
+        for _ in 0..100 {
+            tx_a.send(ActorMessage::Add).unwrap();
+        }
+    });
+
+    let h2 = thread::spawn(move || {
+        for _ in 0..100 {
+            tx_b.send(ActorMessage::Add).unwrap();
+        }
+    });
+
+    if let Err(e) = h1.join() {
+        println!("sender thread error: {:?}", e);
+    };
+
+    if let Err(e) = h2.join() {
+        println!("sender thread error: {:?}", e);
+    };
 
     tx.send(ActorMessage::Get(tx2)).unwrap();
     let count = rx2.recv().unwrap();
